@@ -1,0 +1,51 @@
+from GoogleNews import GoogleNews
+import pandas as pd
+from newspaper import Article
+import time
+
+# Google News ayarları
+googlenews = GoogleNews(lang='tr', region='TR')
+
+# Arama
+googlenews.search("Diyanet İşleri Başkanlığı")
+
+data = []
+
+# İlk 2 sayfayı gez (20 civarı haber alır)
+for page in range(1, 3):
+    googlenews.get_page(page)
+    results = googlenews.result()
+
+    for r in results:
+        url = r['link']
+        title = r['title']
+        date = r['date']
+
+        # Haberin içeriğini Newspaper3k ile çek
+        try:
+            article = Article(url, language="tr")
+            article.download()
+            article.parse()
+            content = article.text
+        except:
+            content = ""
+
+        data.append({
+            "id": len(data) + 1,
+            "url": url,
+            "title": title,
+            "content": content,
+            "date": date
+        })
+
+        time.sleep(1)  # siteye fazla yüklenmemek için bekle
+
+# DataFrame oluştur
+df = pd.DataFrame(data)
+# BU SATIRI EKLE
+pd.set_option("display.max_colwidth", None)
+
+
+print("Toplam haber sayısı:", len(df))
+print(df.head(10))
+df.to_csv("haberler.csv", index=False)
